@@ -1,0 +1,1190 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <meta name="theme-color" content="#7c3aed" />
+  <title>Gangs Leaderboard • Live + Achievements</title>
+  <style>
+    :root{
+      --bg:#0a0811;
+      --bg-2:#0d0a14;
+      --card:rgba(255,255,255,.04);
+      --card-2:rgba(255,255,255,.06);
+      --muted:#b7b4c7;
+      --text:#eceaf6;
+      --accent:#a855f7;
+      --accent-2:#7c3aed;
+      --accent-3:#c084fc;
+      --ok:#22c55e; --warn:#f59e0b; --err:#ef4444;
+      --shadow:0 10px 30px rgba(168,85,247,.18);
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{
+      margin:0;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans Arabic", "Cairo", "Helvetica Neue", Arial, sans-serif;
+      color:var(--text);
+      background:
+        radial-gradient(1200px 600px at 10% -10%, #1b1035 0%, transparent 60%),
+        radial-gradient(1000px 700px at 100% 0%, #2b114a 0%, transparent 60%),
+        linear-gradient(180deg, var(--bg) 0%, var(--bg-2) 100%);
+      letter-spacing:.2px;
+    }
+    .page{ width:min(1280px, 100% - 32px); margin:26px auto 42px; }
+
+    header{
+      display:grid; grid-template-columns:auto 1fr auto; gap:14px; align-items:center;
+      padding:16px; border-radius:16px;
+      background:linear-gradient(180deg, rgba(168,85,247,.10), rgba(255,255,255,.03));
+      border:1px solid rgba(168,85,247,.28);
+      box-shadow:var(--shadow), inset 0 1px 0 rgba(255,255,255,.05);
+      position:relative; overflow:hidden; isolation:isolate;
+    }
+    header::after{
+      content:""; position:absolute; inset:-40% -10% auto auto; width:420px; height:420px; border-radius:50%;
+      background:radial-gradient(circle at 30% 30%, rgba(168,85,247,.22), transparent 60%);
+      filter:blur(24px); z-index:-1;
+    }
+    .brand{
+      display:flex; align-items:center; gap:12px;
+    }
+    .logo{ width:70px; height:70px; border-radius:14px; object-fit:contain;
+      background:radial-gradient(circle at 50% 40%, rgba(168,85,247,.25), transparent 60%);
+      border:1px solid rgba(168,85,247,.35);
+    }
+    .title h1{
+      margin:0; font-size:24px; font-weight:800; letter-spacing:.4px;
+      background:linear-gradient(90deg, #fff, #d9c8ff, var(--accent-3));
+      -webkit-background-clip:text; background-clip:text; color:transparent;
+    }
+    .title .sub{ margin:4px 0 0; color:var(--muted); font-size:13px; }
+    .actions{ display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+    .btn{
+      background:linear-gradient(180deg, var(--accent-3), var(--accent));
+      color:#0b0612; font-weight:700; border:none; border-radius:10px; padding:10px 14px; cursor:pointer;
+      box-shadow:0 6px 18px rgba(168,85,247,.35), inset 0 1px 0 rgba(255,255,255,.45);
+      transition:transform .1s ease, filter .2s ease;
+    }
+    .btn:active{ transform:translateY(1px) scale(.99) }
+    .btn.sec{
+      background:rgba(255,255,255,.06); color:#e9e5f7; border:1px solid rgba(255,255,255,.12);
+      box-shadow:none;
+    }
+    .chip{
+      background:rgba(255,255,255,.06); color:#e9e5f7; border:1px solid rgba(255,255,255,.09);
+      padding:8px 10px; border-radius:10px; display:flex; align-items:center; gap:8px; font-size:13px;
+    }
+    .switch{ display:inline-flex; align-items:center; gap:8px; cursor:pointer; user-select:none; }
+    .switch input{ display:none; }
+    .switch .pill{
+      width:44px; height:24px; background:rgba(255,255,255,.2); border-radius:999px; position:relative; transition:.25s;
+      border:1px solid rgba(255,255,255,.25);
+    }
+    .switch .knob{
+      position:absolute; top:2px; right:2px; width:20px; height:20px; border-radius:999px;
+      background:linear-gradient(180deg, #fff, #d8befc);
+      box-shadow:0 2px 8px rgba(0,0,0,.25);
+      transition:.25s;
+    }
+    .switch input:checked + .pill{ background:linear-gradient(90deg, var(--accent-2), var(--accent)); }
+    .switch input:checked + .pill .knob{ right:22px; background:#0b0612; }
+
+    .controls{ margin:14px 0 12px; display:flex; gap:10px; flex-wrap:wrap; align-items:center; }
+    .field{
+      flex:1 1 280px; display:flex; align-items:center; gap:8px;
+      background:var(--card); border:1px solid rgba(255,255,255,.08);
+      padding:10px 12px; border-radius:12px;
+    }
+    .field input{ background:transparent; border:none; outline:none; color:var(--text); width:100%; font-size:14px; }
+    .select{
+      background:var(--card); border:1px solid rgba(255,255,255,.08);
+      color:var(--text); border-radius:12px; padding:10px 12px; font-size:14px;
+    }
+    .status{ color:var(--muted); font-size:12px; margin-inline-start:auto; white-space:nowrap; }
+
+    .table-wrap{
+      background:linear-gradient(180deg, rgba(255,255,255,.03), rgba(255,255,255,.02));
+      border:1px solid rgba(168,85,247,.18);
+      border-radius:14px; overflow:hidden; box-shadow:var(--shadow);
+    }
+    table{ width:100%; border-collapse:collapse; }
+    thead th{
+      position:sticky; top:0; z-index:3;
+      background:linear-gradient(180deg, rgba(168,85,247,.22), rgba(168,85,247,.07));
+      border-bottom:1px solid rgba(255,255,255,.08);
+      text-align:right; font-size:13px; color:#efeaff; letter-spacing:.3px;
+      padding:12px 12px; backdrop-filter: blur(6px); cursor:pointer; white-space:nowrap;
+    }
+    tbody td{ padding:12px; border-bottom:1px solid rgba(255,255,255,.05); font-size:14px; }
+    tbody tr{ transition:background .18s ease; }
+    tbody tr:hover{ background:rgba(168,85,247,.06); }
+    .rank{ display:flex; align-items:center; gap:10px; font-weight:800; }
+    .badge{
+      width:28px; height:28px; border-radius:8px; display:grid; place-items:center;
+      background:linear-gradient(180deg, rgba(168,85,247,.25), rgba(168,85,247,.08));
+      border:1px solid rgba(168,85,247,.35);
+      box-shadow:inset 0 1px 0 rgba(255,255,255,.25);
+    }
+    .top-1 .badge{ background:linear-gradient(180deg, #ffd86b, #ffb800); color:#2b1e00; border-color:#ffcf53; }
+    .top-2 .badge{ background:linear-gradient(180deg, #d8dee9, #aab3c0); color:#0e141a; border-color:#c6ced9; }
+    .top-3 .badge{ background:linear-gradient(180deg, #ffb089, #ff8655); color:#2a140d; border-color:#ff976b; }
+    .gang{ display:flex; align-items:center; gap:10px; font-weight:700; }
+    .logo-mini{
+      width:30px; height:30px; border-radius:8px; object-fit:cover;
+      background:radial-gradient(circle at 50% 40%, rgba(168,85,247,.25), transparent 60%);
+      border:1px solid rgba(168,85,247,.35);
+    }
+    .avatar-fallback{
+      width:30px; height:30px; border-radius:8px; display:grid; place-items:center; font-weight:800;
+      background:linear-gradient(180deg, var(--accent-2), var(--accent)); color:#0c0612; border:1px solid rgba(0,0,0,.2);
+    }
+    .num{ text-align:left; direction:ltr; font-variant-numeric: tabular-nums; white-space:nowrap; }
+    .muted{ color:var(--muted); }
+    .ach-chip{ display:inline-flex; align-items:center; gap:6px; padding:6px 8px; border-radius:8px;
+      background:rgba(255,255,255,.06); border:1px solid rgba(255,255,255,.08); font-size:12px; }
+    .ach-dot{ width:8px; height:8px; border-radius:50%; background:linear-gradient(180deg,var(--accent-2),var(--accent)); }
+
+    /* change highlights */
+    .flash{ animation: flash 1s ease; }
+    @keyframes flash{ 0%{ background-color:rgba(168,85,247,.35);} 100%{ background-color:transparent;} }
+    .row-enter{ animation: enter .4s ease both; }
+    @keyframes enter{ from{ opacity:0; transform:translateY(6px);} to{ opacity:1; transform:translateY(0);} }
+
+    /* Details row */
+    tr.details td{ padding:0; background:rgba(255,255,255,.03); }
+    .details-card{
+      padding:16px; display:grid; gap:14px; grid-template-columns: 320px 1fr;
+    }
+    .panel{
+      background:linear-gradient(180deg, rgba(168,85,247,.08), rgba(255,255,255,.03));
+      border:1px solid rgba(168,85,247,.18);
+      border-radius:14px; padding:14px; box-shadow:inset 0 1px 0 rgba(255,255,255,.05);
+    }
+    .about{ display:grid; grid-template-columns:80px 1fr; gap:12px; align-items:center; }
+    .about .big-logo{ width:80px; height:80px; border-radius:14px; object-fit:cover; border:1px solid rgba(168,85,247,.35); }
+    .about h3{ margin:0; font-size:18px; }
+    .chips{ display:flex; flex-wrap:wrap; gap:8px; margin-top:8px; }
+    .stat-grid{ display:grid; grid-template-columns:repeat(2, 1fr); gap:8px; }
+    .stat{ background:rgba(255,255,255,.05); border:1px solid rgba(255,255,255,.08); border-radius:10px; padding:10px; }
+    .stat .k{ color:#cdbbf9; font-size:12px;}
+    .stat .v{ font-weight:800; font-variant-numeric:tabular-nums; }
+
+    .progress{
+      height:10px; border-radius:999px; background:rgba(255,255,255,.08); position:relative; overflow:hidden;
+      border:1px solid rgba(255,255,255,.12); margin-top:6px;
+    }
+    .progress > span{
+      position:absolute; inset:0 auto 0 0; width:0%; background:linear-gradient(90deg,var(--accent-2),var(--accent),var(--accent-3));
+      box-shadow: 0 0 16px rgba(168,85,247,.45) inset; transition:width .6s ease;
+    }
+
+    .ach-grid{
+      display:grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap:10px;
+    }
+    .ach{
+      background:rgba(255,255,255,.05); border:1px solid rgba(255,255,255,.08);
+      border-radius:12px; padding:10px; display:grid; grid-template-columns:40px 1fr; gap:10px; align-items:center;
+    }
+    .ach .icon{
+      width:40px; height:40px; border-radius:10px; background:linear-gradient(180deg, var(--accent-2), var(--accent));
+      display:grid; place-items:center; color:#0b0612; font-weight:900; border:1px solid rgba(0,0,0,.2);
+      overflow:hidden;
+    }
+    .ach .icon img{ width:100%; height:100%; object-fit:cover; }
+    .ach .name{ font-weight:800; margin:0; }
+    .ach .sub{ color:var(--muted); font-size:12px; margin-top:2px; }
+    .ach .xp{ justify-self:end; background:rgba(168,85,247,.18); border:1px solid rgba(168,85,247,.35); padding:4px 8px; border-radius:999px; font-size:12px; }
+
+    footer{ display:flex; justify-content:space-between; align-items:center; gap:10px; color:var(--muted); font-size:12px; margin-top:12px; }
+
+    /* skeleton loader */
+    .skeleton{
+      position:relative; overflow:hidden; background:rgba(255,255,255,.06);
+    }
+    .skeleton::after{
+      content:""; position:absolute; inset:0; transform:translateX(-100%);
+      background:linear-gradient(90deg, transparent, rgba(255,255,255,.08), transparent);
+      animation: shimmer 1.4s infinite;
+    }
+    @keyframes shimmer{ 100%{ transform:translateX(100%); } }
+
+    @media (max-width: 900px){
+      .details-card{ grid-template-columns:1fr; }
+    }
+    @media (max-width: 720px){
+      .title h1{ font-size:20px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <header>
+      <div class="brand">
+        <img class="logo" id="brandLogo" alt="Logo">
+        <div class="title">
+          <h1>لوحة ترتيب العصابات + الإنجازات</h1>
+          <p class="sub"></p>
+        </div>
+      </div>
+      <div class="actions">
+        <button class="btn" id="refreshBtn">تحديث الآن</button>
+        <label class="switch chip" title="تشغيل/إيقاف التحديث التلقائي">
+          <input type="checkbox" id="autoRefresh" checked>
+          <span class="pill"><span class="knob"></span></span>
+          <span>تحديث تلقائي</span>
+        </label>
+        <label class="switch chip" title="جلب إنجازات التوب">
+          <input type="checkbox" id="prefetchAch" checked>
+          <span class="pill"><span class="knob"></span></span>
+          <span>إنجازات التوب</span>
+        </label>
+        <!-- <button class="btn sec" id="exportCSV">CSV</button>
+        <button class="btn sec" id="exportJSON">JSON</button> -->
+        <!-- <div class="chip">المصدر: <strong style="direction:ltr;margin-inline-start:6px" id="endpointLabel">—</strong></div> -->
+      </div>
+    </header>
+
+    <div class="controls">
+      <div class="field">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="#cdbbf9" aria-hidden="true"><path d="M21 21l-4.3-4.3m2.3-5.2a7 7 0 11-14 0 7 7 0 0114 0z" stroke="#cdbbf9" stroke-width="2" fill="none" stroke-linecap="round"/></svg>
+        <input id="search" placeholder="ابحث عن عصابة..." />
+      </div>
+      <select class="select" id="sortKey">
+        <option value="score">النقاط/الترتيب</option>
+        <option value="xp">XP</option>
+        <option value="level">المستوى</option>
+        <option value="kd">K/D</option>
+        <option value="wins">الفوز</option>
+        <option value="winrate">نسبة الفوز</option>
+        <option value="members">الأعضاء</option>
+        <option value="achCount">الإنجازات</option>
+        <option value="name">الاسم</option>
+      </select>
+      <select class="select" id="sortDir">
+        <option value="desc">تنازلي</option>
+        <option value="asc">تصاعدي</option>
+      </select>
+      <select class="select" id="pageSize">
+        <option value="25">25</option>
+        <option value="50" selected>50</option>
+        <option value="100">100</option>
+        <option value="0">الكل</option>
+      </select>
+      <div class="status" id="status">جاهز</div>
+    </div>
+
+    <div class="table-wrap">
+      <table id="board">
+        <thead>
+          <tr>
+            <th data-key="rank">#</th>
+            <th data-key="name">العصابة</th>
+            <th class="num" data-key="xp">XP</th>
+            <th class="num" data-key="level">المستوى</th>
+            <th class="num" data-key="score">النقاط</th>
+            <th class="num" data-key="kills">القتل</th>
+            <th class="num" data-key="deaths">الموت</th>
+            <th class="num" data-key="kd">K/D</th>
+            <th class="num" data-key="wins">الفوز</th>
+            <th class="num" data-key="losses">الخسارة</th>
+            <th class="num" data-key="winrate">نسبة الفوز</th>
+            <th class="num" data-key="members">الأعضاء</th>
+            <th class="num" data-key="achCount">الإنجازات</th>
+          </tr>
+        </thead>
+        <tbody id="tbody">
+          <!-- rows render here -->
+        </tbody>
+      </table>
+    </div>
+
+    <footer>
+      <div>آخر تحديث: <span id="lastUpdated">—</span></div>
+      <div>Made for your gangs • Purple Neon UI</div>
+    </footer>
+  </div>
+
+  <script>
+    // ================== CONFIG ==================
+    // ضع شعارك هنا (Base64 data URI أو ملف محلي مثل 'logo.png'). إذا تركته فاضي، يتم توليد SVG تلقائي.
+    const LOGO_SRC = "";
+
+    const CONFIG = {
+      // SOURCE_BASE: "https://gangs.justcarry.dev",
+
+      // محاولات JSON مباشرة
+      JSON_ENDPOINTS: [
+        "/api/leaderboard",
+        "/api/gangs",
+        "/leaderboard.json",
+        "/api",
+        "/api/board",
+        "/api/data"
+      ],
+
+      // صفحات HTML تُعرض فيها البيانات (للـ Scrape + التقاط JSON المضمّن)
+      HTML_PAGES: [ "/", "/leaderboard", "/gangs", "/board" ],
+
+      // مسارات الإنجازات لعصابة معيّنة
+      ACHIEVEMENT_PATHS: [
+        "/api/gangs/{id}/achievements",
+        "/api/gang/{id}/achievements",
+        "/api/gangs/{slug}/achievements",
+        "/api/gangs/{id}",
+        "/api/gang/{id}",
+        "/api/gangs/{slug}"
+      ],
+
+      REFRESH_MS: 60_000,        // تحديث كل 60 ثانية
+      FETCH_CONCURRENCY: 3,      // أقصى توازي لجلب الإنجازات
+      ACH_PREFETCH_TOP_N: 20,    // جلب إنجازات أفضل N عصابة تلقائياً
+      ACH_TTL_MS: 5*60_000,      // كاش الإنجازات 5 دقائق
+
+      // لو واجهت CORS، ضع هنا رابط بروكسيك. يقبل {url} أو ?url=
+      CORS_PROXY: "",
+
+      // كحل أخير: جلب نص صفحة فقط (بدون صور) عبر r.jina.ai
+      TRY_TEXT_PROXY: true
+    };
+
+    // ================== STATE ==================
+    const State = {
+      data: [],
+      byId: new Map(),
+      search: "",
+      sortKey: "score",
+      sortDir: "desc",
+      pageSize: 50,
+      auto: true,
+      prefetchAch: true,
+      openDetailsId: null,
+      endpointUsed: null,
+      refreshTimer: null,
+      achByGangId: new Map(),  // id -> { list:[], ts }
+    };
+
+    // ================== HELPERS ==================
+    const $ = s => document.querySelector(s);
+    const $$ = s => document.querySelectorAll(s);
+
+    const num = v => {
+      if (v == null) return 0;
+      const n = Number(String(v).toString().replace(/[^\d.\-]/g, ""));
+      return Number.isFinite(n) ? n : 0;
+    };
+    const pct = (p) => `${(p*100).toFixed(1)}%`;
+    const formatNumber = (n) => Number(n ?? 0).toLocaleString('ar-SA');
+    const formatFloat = (n, d=2) => Number(n ?? 0).toLocaleString('ar-SA', {maximumFractionDigits:d, minimumFractionDigits:d});
+    const kd = (k,d) => d>0 ? (k/d) : (k>0 ? k : 0);
+    const slug = s => String(s || "").toLowerCase().trim()
+      .replace(/[^\p{L}\p{N}]+/gu, "-").replace(/(^-|-$)/g,"") || Math.random().toString(36).slice(2);
+
+    function setStatus(t){ $("#status").textContent = t; }
+    function setEndpoint(u){ $("#endpointLabel").textContent = u || "—"; State.endpointUsed = u || null; }
+    const nowStr = () => new Date().toLocaleString("ar-SA");
+
+    function withProxy(url){
+      if (!CONFIG.CORS_PROXY) return url;
+      const p = CONFIG.CORS_PROXY;
+      return p.includes("{url}") ? p.replace("{url}", encodeURIComponent(url))
+        : (p + (p.endsWith("?") ? "" : (p.includes("?") ? "&" : "?")) + "url=" + encodeURIComponent(url));
+    }
+
+    function toast(msg, type="ok"){
+      let el = document.getElementById("toast");
+      if (!el){
+        el = document.createElement("div");
+        el.id = "toast";
+        el.style.position = "fixed";
+        el.style.insetInlineStart = "50%";
+        el.style.top = "18px";
+        el.style.transform = "translateX(-50%)";
+        el.style.background = "rgba(12,10,20,.85)";
+        el.style.border = "1px solid rgba(255,255,255,.12)";
+        el.style.color = "#eee";
+        el.style.padding = "10px 14px";
+        el.style.borderRadius = "10px";
+        el.style.boxShadow = "0 10px 20px rgba(0,0,0,.35)";
+        el.style.zIndex = "1000";
+        document.body.appendChild(el);
+      }
+      el.textContent = msg;
+      el.style.borderColor = type==="warn" ? "rgba(245,158,11,.6)" : "rgba(34,197,94,.6)";
+      el.style.color = type==="warn" ? "#ffd799" : "#d7ffe8";
+      el.style.display = "block";
+      clearTimeout(el._t);
+      el._t = setTimeout(()=> el.style.display = "none", 2800);
+    }
+
+    // ================== FETCH CORE ==================
+    async function tryFetchJSON(url){
+      const res = await fetch(withProxy(url), { cache:"no-store" });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const ct = (res.headers.get("content-type") || "").toLowerCase();
+      if (!ct.includes("json")){
+        const text = await res.text();
+        try{ return JSON.parse(text); }catch{ throw new Error("رد غير JSON"); }
+      }
+      return await res.json();
+    }
+    async function tryFetchHTML(url){
+      const res = await fetch(withProxy(url), { cache:"no-store" });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      return await res.text();
+    }
+    async function tryFetchTextProxy(base){
+      if (!CONFIG.TRY_TEXT_PROXY) return null;
+      const url = "https://r.jina.ai/http://" + base.replace(/^https?:\/\//,"");
+      try{
+        const res = await fetch(url, { cache:"no-store" });
+        if (!res.ok) return null;
+        return await res.text();
+      }catch{ return null; }
+    }
+
+    async function fetchFromCandidates(){
+      const base = CONFIG.SOURCE_BASE.replace(/\/+$/,"");
+
+      // 1) JSON
+      for (const p of CONFIG.JSON_ENDPOINTS){
+        const url = base + (p.startsWith("/")?p:"/"+p);
+        try{
+          setStatus("جلب JSON ...");
+          const j = await tryFetchJSON(url);
+          setEndpoint(url);
+          return { kind:"json", payload:j };
+        }catch{}
+      }
+
+      // 2) HTML
+      for (const p of CONFIG.HTML_PAGES){
+        const url = base + (p.startsWith("/")?p:"/"+p);
+        try{
+          setStatus("جلب HTML ...");
+          const h = await tryFetchHTML(url);
+          setEndpoint(url);
+          return { kind:"html", payload:h };
+        }catch{}
+      }
+
+      // 3) Text proxy
+      const t = await tryFetchTextProxy(base);
+      if (t){
+        setEndpoint("(text-proxy) " + base);
+        return { kind:"text", payload:t };
+      }
+
+      throw new Error("تعذّر إيجاد مصدر بيانات مناسب");
+    }
+
+    // ================== PARSERS ==================
+    const MAP = {
+      id:       ["id","_id","slug","uuid"],
+      name:     ["name","gang","gangName","title","clan","team","tag"],
+      logo:     ["logo","image","avatar","icon","logoUrl","imageUrl","avatarUrl"],
+      xp:       ["xp","exp","experience","totalXp","xpTotal","pointsXp","xp_points"],
+      level:    ["level","lvl","rankLevel"],
+      score:    ["elo","score","points","rating","rankScore","mmr","value"],
+      wins:     ["wins","win","winCount"],
+      losses:   ["losses","loss","lossCount"],
+      kills:    ["kills","kill","killCount"],
+      deaths:   ["deaths","death","deathCount"],
+      members:  ["members","memberCount","membersCount","size","players","playerCount"],
+      achList:  ["achievements","awards","badges","trophies","milestones"],
+      achCount: ["achievementsCount","awardsCount","badgesCount","trophiesCount"]
+    };
+
+    function pick(obj, keys){
+      for (const k of keys) if (obj && obj[k] != null) return obj[k];
+      // one level deep
+      for (const key in obj){
+        const v = obj[key];
+        if (v && typeof v === "object"){
+          for (const k of keys) if (v[k] != null) return v[k];
+        }
+      }
+      return undefined;
+    }
+
+    function extractArray(json){
+      if (!json) return null;
+      if (Array.isArray(json)) return json;
+      const keys = ["gangs","data","items","rows","result","results","leaderboard","leaders","list"];
+      for (const k of keys) if (Array.isArray(json?.[k])) return json[k];
+      for (const k in json){
+        const v = json[k];
+        if (Array.isArray(v)) return v;
+        if (v && typeof v==="object"){
+          for (const kk of keys){
+            if (Array.isArray(v?.[kk])) return v[kk];
+          }
+        }
+      }
+      return null;
+    }
+
+    function normalizeGang(g){
+      const name = pick(g, MAP.name) || "بدون اسم";
+      const id = pick(g, MAP.id) || slug(name);
+      const logo = pick(g, MAP.logo) || "";
+
+      const xp = num(pick(g, MAP.xp));
+      const level = num(pick(g, MAP.level));
+      const score = num(pick(g, MAP.score));
+      const wins = num(pick(g, MAP.wins));
+      const losses = num(pick(g, MAP.losses));
+      const kills = num(pick(g, MAP.kills));
+      const deaths = num(pick(g, MAP.deaths));
+      const members = num(pick(g, MAP.members));
+
+      const kdRatio = kd(kills, deaths);
+      const totalGames = wins + losses;
+      const winRate = totalGames > 0 ? (wins / totalGames) : 0;
+
+      // achievements (inline if provided)
+      let achInline = pick(g, MAP.achList);
+      let achCount = num(pick(g, MAP.achCount));
+      if (Array.isArray(achInline)) achCount = achInline.length;
+
+      return {
+        id, slug: slug(name), name, logo,
+        xp, level, score,
+        kills, deaths, kd: kdRatio,
+        wins, losses, winrate: winRate,
+        members,
+        achCount,
+        _raw: g
+      };
+    }
+
+    function parseFromJSON(j){
+      const arr = extractArray(j);
+      if (!arr) return [];
+      return arr.map(normalizeGang);
+    }
+
+    function deepFindBestArray(obj){
+      let best=null;
+      function walk(o){
+        if (!o || typeof o!=="object") return;
+        if (Array.isArray(o) && o.length>0 && typeof o[0]==="object"){
+          const s = scoreArray(o);
+          if (!best || s>best.s) best = { arr:o, s };
+        }
+        for (const k in o) walk(o[k]);
+      }
+      function scoreArray(a){
+        let s=0;
+        for (const it of a){
+          if (!it || typeof it!=="object") continue;
+          if (pick(it, MAP.name)) s+=2;
+          if (pick(it, MAP.xp)!=null) s+=2;
+          if (pick(it, MAP.level)!=null) s+=2;
+          if (pick(it, MAP.logo)) s+=1;
+        }
+        return s + a.length/100;
+      }
+      walk(obj);
+      return best?.arr || null;
+    }
+
+    function parseFromHTML(html){
+      const doc = new DOMParser().parseFromString(html, "text/html");
+
+      // Embedded Next/Nuxt JSON
+      const nxt = doc.querySelector('#__NEXT_DATA__');
+      if (nxt){
+        try{
+          const j = JSON.parse(nxt.textContent.trim());
+          const arr = deepFindBestArray(j);
+          if (arr) return arr.map(normalizeGang);
+        }catch{}
+      }
+      const nuxt = [...doc.querySelectorAll('script')].find(s=>/\b__NUXT__\b/.test(s.textContent||""));
+      if (nuxt){
+        try{
+          const txt = nuxt.textContent.trim();
+          const jsonStr = txt.split("=")[1]?.replace(/;?\s*$/, "");
+          const j = JSON.parse(jsonStr);
+          const arr = deepFindBestArray(j);
+          if (arr) return arr.map(normalizeGang);
+        }catch{}
+      }
+
+      // Table fallback
+      const tables = [...doc.querySelectorAll("table")].sort((a,b)=>b.querySelectorAll("tr").length - a.querySelectorAll("tr").length);
+      if (tables[0]){
+        const rows = normalizeFromTable(tables[0]);
+        if (rows.length) return rows;
+      }
+
+      // Card blocks containing "LVL" + "XP"
+      const blocks = [...doc.querySelectorAll("*")].filter(el => /\bLVL\b/i.test(el.textContent||"") && /\bXP\b/i.test(el.textContent||""));
+      const uniq = new Set(); const rows = [];
+      for (const el of blocks){
+        const txt = el.textContent.replace(/\s+/g," ").trim();
+        const mNameLvl = txt.match(/(.+?)\s+LVL\s*(\d+)/i);
+        const mXP = txt.match(/([\d,\.]+)\s*XP/i);
+        if (!mNameLvl || !mXP) continue;
+        const name = mNameLvl[1].trim();
+        if (uniq.has(name)) continue;
+        uniq.add(name);
+        const level = num(mNameLvl[2]);
+        const xp = num(mXP[1]);
+        const img = el.querySelector("img") || el.closest("*")?.querySelector("img");
+        const logo = img?.src || "";
+        rows.push({ id: slug(name), slug: slug(name), name, logo, xp, level, score:0,wins:0,losses:0,kills:0,deaths:0,kd:0,winrate:0,members:0 });
+      }
+      return rows;
+    }
+
+    function normalizeFromTable(table){
+      const thead = table.querySelector("thead");
+      const tbody = table.querySelector("tbody") || table;
+      const headers = thead ? [...thead.querySelectorAll("th")].map(th=>th.textContent.trim()) : [];
+      const trs = [...tbody.querySelectorAll("tr")].filter(tr=>tr.querySelectorAll("td").length>0);
+      const rows = [];
+      let idxRank = headers.findIndex(h=>/^#$/i.test(h) || /rank/i.test(h));
+      let idxName = headers.findIndex(h=>/gang|name|clan|العصابة|الاسم/i.test(h));
+      let idxXP = headers.findIndex(h=>/xp/i.test(h));
+      let idxLvl = headers.findIndex(h=>/lvl|level|المستوى/i.test(h));
+
+      trs.forEach((tr,i)=>{
+        const tds = [...tr.querySelectorAll("td")];
+        if (!tds.length) return;
+        const nameCell = tds[idxName>=0?idxName:1] || tds[1] || tds[0];
+        let name = (nameCell?.textContent||"").trim();
+        const mName = name.match(/^(.+?)(?:\s+LVL\s*\d+)?(?:\s+[\d,\.]+\s*XP)?$/i);
+        if (mName) name = mName[1].trim();
+        if (!name) return;
+        const img = nameCell.querySelector("img");
+        const logo = img?.src || "";
+        const rank = num((tds[idxRank>=0?idxRank:0]?.textContent)||i+1) || (i+1);
+        let level=0, xp=0;
+        if (idxLvl>=0) level = num(tds[idxLvl].textContent);
+        if (idxXP>=0) xp = num(tds[idxXP].textContent);
+        const fullTxt = nameCell.textContent.replace(/\s+/g," ");
+        const mLvl = fullTxt.match(/LVL\s*(\d+)/i);
+        const mXP  = fullTxt.match(/([\d,\.]+)\s*XP/i);
+        if (!level && mLvl) level = num(mLvl[1]);
+        if (!xp && mXP) xp = num(mXP[1]);
+
+        rows.push({ id: slug(name), slug: slug(name), name, logo, xp, level, score:0,wins:0,losses:0,kills:0,deaths:0,kd:0,winrate:0,members:0, rank });
+      });
+
+      // compute kd/wr if extras exist (not guaranteed)
+      rows.forEach(r=>{
+        r.kd = kd(r.kills, r.deaths);
+        const t = r.wins + r.losses; r.winrate = t>0 ? r.wins/t : 0;
+      });
+      return rows;
+    }
+
+    function parseFromText(text){
+      const lines = text.split(/\r?\n/).map(s=>s.trim()).filter(Boolean);
+      const rows = [];
+      for (let i=0;i<lines.length;i++){
+        const rank = num(lines[i]);
+        const name = lines[i+1];
+        const lvlLine = lines[i+2] || "";
+        const xpLine  = lines[i+3] || "";
+        if (!rank || !name || !/LVL/i.test(lvlLine) || !/XP/i.test(xpLine)) continue;
+        const level = num(lvlLine);
+        const xp = num(xpLine);
+        rows.push({ id: slug(name), slug: slug(name), name, logo:"", xp, level, score:0,wins:0,losses:0,kills:0,deaths:0,kd:0,winrate:0,members:0, rank });
+        i += 3;
+      }
+      return rows;
+    }
+
+    // ================== ACHIEVEMENTS ==================
+    const ACH_MAP = {
+      id:   ["id","_id","slug","uuid","key"],
+      name: ["name","title","label"],
+      desc: ["description","desc","about","text"],
+      icon: ["icon","image","logo","badge","iconUrl","imageUrl"],
+      xp:   ["xp","points","score","value"],
+      date: ["date","unlockedAt","achievedAt","obtainedAt","createdAt"]
+    };
+
+    function pickFrom(o, arr){
+      for (const k of arr) if (o && o[k] != null) return o[k];
+      return undefined;
+    }
+    function extractAchList(json){
+      if (Array.isArray(json)) return json;
+      const keys = ["achievements","awards","badges","trophies","milestones","data","items","results","list"];
+      for (const k of keys) if (Array.isArray(json?.[k])) return json[k];
+      for (const k in json){
+        const v = json[k];
+        if (Array.isArray(v)) return v;
+        if (v && typeof v==="object"){
+          for (const kk of keys){
+            if (Array.isArray(v?.[kk])) return v[kk];
+          }
+        }
+      }
+      return null;
+    }
+    function normalizeAch(a){
+      const name = pickFrom(a, ACH_MAP.name) || "Achievement";
+      const id   = pickFrom(a, ACH_MAP.id) || slug(name);
+      const icon = pickFrom(a, ACH_MAP.icon) || "";
+      const xp   = num(pickFrom(a, ACH_MAP.xp));
+      const desc = pickFrom(a, ACH_MAP.desc) || "";
+      const date = pickFrom(a, ACH_MAP.date) || null;
+      return { id, name, icon, xp, desc, date };
+    }
+    function getCachedAch(id){
+      const rec = State.achByGangId.get(id);
+      if (!rec) return null;
+      if (Date.now() - rec.ts > CONFIG.ACH_TTL_MS) return null;
+      return rec.list;
+    }
+    function setCachedAch(id, list){
+      State.achByGangId.set(id, { list, ts: Date.now() });
+    }
+
+    async function fetchAchievements(gang){
+      const base = CONFIG.SOURCE_BASE.replace(/\/+$/,"");
+      const id = gang.id; const s = gang.slug || slug(gang.name);
+      for (const p of CONFIG.ACHIEVEMENT_PATHS){
+        const url = base + (p.startsWith("/")?p:"/"+p)
+          .replaceAll("{id}", encodeURIComponent(id))
+          .replaceAll("{slug}", encodeURIComponent(s));
+        try{
+          const j = await tryFetchJSON(url);
+          const arr = extractAchList(j);
+          if (arr) return arr.map(normalizeAch);
+        }catch{}
+      }
+      return [];
+    }
+
+    async function ensureAchievements(g, force=false){
+      const cached = getCachedAch(g.id);
+      if (cached && !force) return cached;
+      const list = await fetchAchievements(g);
+      setCachedAch(g.id, list);
+      if (!g.achCount || force) g.achCount = list.length;
+      return list;
+    }
+
+    async function prefetchTopAchievements(){
+      if (!State.prefetchAch) return;
+      const list = [...State.data].sort((a,b)=> (b.score - a.score)).slice(0, CONFIG.ACH_PREFETCH_TOP_N);
+      const queue = list.filter(g => !getCachedAch(g.id));
+      let i=0;
+      async function worker(){
+        while (i<queue.length){
+          const g = queue[i++];
+          try{ await ensureAchievements(g); }catch{}
+        }
+      }
+      const workers = Array.from({length: Math.min(CONFIG.FETCH_CONCURRENCY, queue.length)}, worker);
+      await Promise.all(workers);
+      render(State.data); // لتحديث عداد الإنجازات
+    }
+
+    // ================== TRANSFORM + RENDER ==================
+    function compare(a,b,key,dir){
+      const mul = dir==="asc"?1:-1;
+      const va = a[key] ?? 0, vb = b[key] ?? 0;
+      if (typeof va==="string" || typeof vb==="string"){
+        return mul * String(va).localeCompare(String(vb), "ar");
+      }
+      return mul * (va - vb);
+    }
+    function rankify(list, key="score", dir="desc"){
+      const arr = [...list].sort((a,b)=>compare(a,b,key,dir));
+      let lastVal = null, lastRank = 0;
+      return arr.map((it,i)=>{
+        const v = it[key] ?? 0;
+        const rank = (v === lastVal) ? lastRank : (i+1);
+        lastVal = v; lastRank = rank;
+        return { ...it, rank };
+      });
+    }
+
+    function render(list){
+      const tbody = $("#tbody");
+      const q = State.search.toLowerCase().trim();
+      let filtered = list.filter(x => !q || String(x.name).toLowerCase().includes(q));
+      filtered = rankify(filtered, State.sortKey, State.sortDir);
+
+      const total = filtered.length;
+      const ps = Number(State.pageSize);
+      const view = ps>0 ? filtered.slice(0, ps) : filtered;
+
+      const frag = document.createDocumentFragment();
+      view.forEach(g=>{
+        const tr = document.createElement("tr");
+        const cls = g.rank===1 ? "top-1" : g.rank===2 ? "top-2" : g.rank===3 ? "top-3" : "";
+        if (cls) tr.classList.add(cls);
+
+        // Rank
+        const tdRank = document.createElement("td");
+        tdRank.className = "rank";
+        const badge = document.createElement("div"); badge.className = "badge"; badge.textContent = g.rank;
+        tdRank.appendChild(badge); tr.appendChild(tdRank);
+
+        // Gang name + logo
+        const tdName = document.createElement("td");
+        tdName.className = "gang";
+        if (g.logo){
+          const img = document.createElement("img"); img.className="logo-mini"; img.src=g.logo; img.alt=g.name;
+          tdName.appendChild(img);
+        }else{
+          const av = document.createElement("div"); av.className="avatar-fallback"; av.textContent = (g.name||"?").slice(0,1).toUpperCase();
+          tdName.appendChild(av);
+        }
+        const span = document.createElement("span"); span.textContent = g.name;
+        tdName.appendChild(span); tr.appendChild(tdName);
+
+        const addNum = (val, fmt="int")=>{
+          const td = document.createElement("td"); td.className="num";
+          td.textContent = fmt==="int" ? formatNumber(Math.round(val||0)) :
+                           fmt==="pct" ? ((val||0)*100).toFixed(1)+"%" :
+                           fmt==="float2" ? formatFloat(val||0,2) : String(val??"");
+          return td;
+        };
+
+        tr.appendChild(addNum(g.xp,"int"));
+        tr.appendChild(addNum(g.level,"int"));
+        tr.appendChild(addNum(g.score,"int"));
+        tr.appendChild(addNum(g.kills,"int"));
+        tr.appendChild(addNum(g.deaths,"int"));
+        tr.appendChild(addNum(g.kd,"float2"));
+        tr.appendChild(addNum(g.wins,"int"));
+        tr.appendChild(addNum(g.losses,"int"));
+        tr.appendChild(addNum(g.winrate,"pct"));
+        tr.appendChild(addNum(g.members,"int"));
+
+        // achievements count with chip
+        const tdAch = document.createElement("td");
+        tdAch.className="num";
+        const chip = document.createElement("span"); chip.className = "ach-chip";
+        const dot = document.createElement("span"); dot.className="ach-dot";
+        const c = g.achCount ?? (getCachedAch(g.id)?.length ?? 0);
+        const txt = document.createElement("span"); txt.textContent = formatNumber(c);
+        chip.appendChild(dot); chip.appendChild(txt);
+        tdAch.appendChild(chip); tr.appendChild(tdAch);
+
+        // change highlights
+        const prev = State.byId.get(g.id);
+        if (!prev) tr.classList.add("row-enter");
+        else{
+          ["xp","level","score","kills","deaths","kd","wins","losses","winrate","members","achCount"].forEach((k, idx)=>{
+            const oldV = Number(prev[k] ?? 0);
+            const newV = Number(g[k] ?? 0);
+            if (oldV !== newV) tr.children[idx+2]?.classList.add("flash");
+          });
+        }
+
+        tr.style.cursor="pointer";
+        tr.addEventListener("click", ()=>toggleDetails(g));
+        frag.appendChild(tr);
+
+        if (State.openDetailsId === g.id){
+          frag.appendChild(createDetailsRow(g));
+        }
+      });
+
+      tbody.innerHTML = "";
+      tbody.appendChild(frag);
+
+      $("#lastUpdated").textContent = nowStr();
+      setStatus(`معروض: ${formatNumber(view.length)} من ${formatNumber(total)} | فرز: ${labelFor(State.sortKey)} (${State.sortDir==="desc"?"تنازلي":"تصاعدي"})`);
+    }
+
+    function labelFor(key){
+      return ({
+        rank:"#", name:"الاسم", xp:"XP", level:"المستوى", score:"النقاط",
+        kills:"القتل", deaths:"الموت", kd:"K/D", wins:"الفوز", losses:"الخسارة",
+        winrate:"نسبة الفوز", members:"الأعضاء", achCount:"الإنجازات"
+      })[key] || key;
+    }
+
+    function createDetailsRow(g){
+      const colCount = $("#board thead tr").children.length;
+      const tr = document.createElement("tr");
+      tr.className = "details";
+      const td = document.createElement("td");
+      td.colSpan = colCount;
+
+      const card = document.createElement("div");
+      card.className = "details-card";
+
+      // Left panel
+      const left = document.createElement("div"); left.className="panel";
+      const about = document.createElement("div"); about.className="about";
+      const big = document.createElement("img"); big.className="big-logo"; big.src = g.logo || genSVGLogo(g.name); big.alt = g.name;
+      const info = document.createElement("div");
+      const h3 = document.createElement("h3"); h3.textContent = g.name;
+      const chips = document.createElement("div"); chips.className="chips";
+      chips.appendChild(mkChip(`المستوى: ${formatNumber(g.level||0)}`));
+      chips.appendChild(mkChip(`XP: ${formatNumber(g.xp||0)}`));
+      chips.appendChild(mkChip(`إنجازات: ${formatNumber(g.achCount ?? (getCachedAch(g.id)?.length ?? 0))}`));
+      info.appendChild(h3); info.appendChild(chips);
+      about.appendChild(big); about.appendChild(info);
+
+      const stats = document.createElement("div"); stats.className="stat-grid";
+      stats.appendChild(mkStat("النقاط", formatNumber(g.score)));
+      stats.appendChild(mkStat("K/D", formatFloat(g.kd,2)));
+      stats.appendChild(mkStat("الفوز", formatNumber(g.wins)));
+      stats.appendChild(mkStat("الخسارة", formatNumber(g.losses)));
+      stats.appendChild(mkStat("نسبة الفوز", ((g.winrate||0)*100).toFixed(1)+"%"));
+      stats.appendChild(mkStat("الأعضاء", formatNumber(g.members)));
+      stats.appendChild(mkStat("القتل", formatNumber(g.kills)));
+      stats.appendChild(mkStat("الموت", formatNumber(g.deaths)));
+
+      left.appendChild(about);
+      left.appendChild(stats);
+
+      // Right panel: achievements
+      const right = document.createElement("div"); right.className="panel";
+      const head = document.createElement("div");
+      head.style.display="flex"; head.style.justifyContent="space-between"; head.style.alignItems="center";
+      const h = document.createElement("h3"); h.style.margin="0"; h.textContent="الإنجازات";
+      const btn = document.createElement("button"); btn.className="btn"; btn.textContent="تحديث إنجازات";
+      btn.addEventListener("click", async (ev)=>{ ev.stopPropagation(); await ensureAchievements(g, true); renderAchievements(right, g); });
+      head.appendChild(h); head.appendChild(btn);
+      const grid = document.createElement("div"); grid.className="ach-grid"; grid.id = "ach-"+g.id;
+
+      right.appendChild(head);
+      right.appendChild(grid);
+
+      card.appendChild(left);
+      card.appendChild(right);
+      td.appendChild(card);
+      tr.appendChild(td);
+
+      // First render
+      renderAchievements(right, g);
+      return tr;
+
+      function mkChip(text){ const c = document.createElement("div"); c.className="chip"; c.textContent=text; return c; }
+      function mkStat(k,v){ const el=document.createElement("div"); el.className="stat"; const kk=document.createElement("div"); kk.className="k"; kk.textContent=k; const vv=document.createElement("div"); vv.className="v"; vv.textContent=v; el.appendChild(kk); el.appendChild(vv); return el; }
+    }
+
+    function renderAchievements(panelRight, g){
+      const grid = panelRight.querySelector("#ach-"+g.id);
+      grid.innerHTML = "";
+      const cached = getCachedAch(g.id);
+      if (!cached){
+        const loading = document.createElement("div"); loading.className="muted"; loading.textContent="جاري جلب الإنجازات...";
+        grid.appendChild(loading);
+        ensureAchievements(g).then(()=>renderAchievements(panelRight, g));
+        return;
+      }
+      const list = cached;
+      if (!list.length){
+        const empty = document.createElement("div"); empty.className="muted"; empty.textContent="لا توجد إنجازات متاحة أو غير مكشوفة بالـ API.";
+        grid.appendChild(empty);
+        return;
+      }
+      list.sort((a,b)=> (b.xp - a.xp) || String(b.date||"").localeCompare(String(a.date||"")));
+      list.forEach(a=>{
+        const card = document.createElement("div"); card.className="ach";
+        const icon = document.createElement("div"); icon.className="icon";
+        if (a.icon){ const img=document.createElement("img"); img.src=a.icon; img.alt=a.name; icon.appendChild(img); }
+        else icon.textContent = a.name.slice(0,1);
+        const info = document.createElement("div");
+        const name=document.createElement("div"); name.className="name"; name.textContent=a.name;
+        const sub=document.createElement("div"); sub.className="sub"; sub.textContent= a.desc || (a.date ? ("التاريخ: "+ new Date(a.date).toLocaleDateString("ar-SA")) : "");
+        info.appendChild(name); info.appendChild(sub);
+        const xp=document.createElement("div"); xp.className="xp"; xp.textContent="+"+formatNumber(a.xp)+" XP";
+        card.appendChild(icon); card.appendChild(info); card.appendChild(xp);
+        grid.appendChild(card);
+      });
+      if (!g.xp){ g.xp = list.reduce((s,a)=>s+(a.xp||0),0); render(State.data); State.openDetailsId = g.id; }
+    }
+
+    function toggleDetails(g){
+      State.openDetailsId = (State.openDetailsId === g.id) ? null : g.id;
+      render(State.data);
+    }
+
+    // ================== UPDATE CYCLE ==================
+    async function updateData(manual=false){
+      try{
+        setStatus("جاري التحميل...");
+        const src = await fetchFromCandidates();
+
+        let rows = [];
+        if (src.kind === "json") rows = parseFromJSON(src.payload);
+        else if (src.kind === "html") rows = parseFromHTML(src.payload);
+        else if (src.kind === "text") rows = parseFromText(src.payload);
+
+        // snapshot map for change detection
+        const map = new Map();
+        rows.forEach(g => map.set(g.id, g));
+
+        State.byId = map;
+        State.data = rows;
+
+        // default sort
+        if (!rows.some(r=>r.score>0)){
+          State.sortKey = rows.some(r=>r.xp>0) ? "xp" : "level";
+          State.sortDir = "desc";
+          $("#sortKey").value = State.sortKey;
+          $("#sortDir").value = State.sortDir;
+        }
+
+        // cache to localStorage for faster next load
+        try{ localStorage.setItem("leaderboard-cache", JSON.stringify({ t: Date.now(), rows })); }catch{}
+
+        render(State.data);
+
+        if (State.prefetchAch) prefetchTopAchievements();
+
+        if (manual) toast("تم التحديث ✅");
+      }catch(e){
+        console.error(e);
+        toast("تعذّر الجلب (تحقق من CORS أو المسارات). سيُستخدم كاش محلي/بيانات تجريبية.", "warn");
+        // fallback cache
+        try{
+          const cache = JSON.parse(localStorage.getItem("leaderboard-cache")||"null");
+          if (cache?.rows?.length){
+            State.data = cache.rows;
+            render(State.data);
+            return;
+          }
+        }catch{}
+        // demo fallback
+        State.data = DEMO_DATA.map(normalizeGang);
+        render(State.data);
+      }
+    }
+
+    function scheduleAuto(){
+      clearInterval(State.refreshTimer);
+      if (!State.auto) return;
+      State.refreshTimer = setInterval(()=>updateData(false), CONFIG.REFRESH_MS);
+    }
+
+    // ================== UI BINDINGS ==================
+    function bindUI(){
+      // Brand logo
+      const logo = $("#brandLogo");
+      if (LOGO_SRC) logo.src = LOGO_SRC; else logo.src = genSVGLogo("GL");
+
+      $("#refreshBtn").addEventListener("click", ()=>updateData(true));
+      $("#autoRefresh").addEventListener("change", e=>{ State.auto = !!e.target.checked; scheduleAuto(); });
+      $("#prefetchAch").addEventListener("change", e=>{ State.prefetchAch = !!e.target.checked; if (State.prefetchAch) prefetchTopAchievements(); });
+
+      $("#search").addEventListener("input", e=>{ State.search = e.target.value || ""; render(State.data); });
+      $("#sortKey").addEventListener("change", e=>{ State.sortKey = e.target.value; render(State.data); });
+      $("#sortDir").addEventListener("change", e=>{ State.sortDir = e.target.value; render(State.data); });
+      $("#pageSize").addEventListener("change", e=>{ State.pageSize = Number(e.target.value); render(State.data); });
+
+      // Sort by header click
+      $$("#board thead th").forEach(th=>{
+        th.addEventListener("click", ()=>{
+          const key = th.dataset.key;
+          if (!key) return;
+          if (State.sortKey === key){ State.sortDir = (State.sortDir === "desc") ? "asc" : "desc"; }
+          else { State.sortKey = key; State.sortDir = key==="name" ? "asc" : "desc"; }
+          $("#sortKey").value = State.sortKey; $("#sortDir").value = State.sortDir;
+          render(State.data);
+        });
+      });
+
+      // Export
+      $("#exportCSV").addEventListener("click", ()=> exportCSV(State.data));
+      $("#exportJSON").addEventListener("click", ()=> exportJSON(State.data));
+    }
+
+    // ================== EXPORT ==================
+    function exportCSV(rows){
+      const cols = ["rank","name","xp","level","score","kills","deaths","kd","wins","losses","winrate","members","achCount"];
+      const head = cols.join(",");
+      const lines = rows.map(r => [
+        r.rank, `"${(r.name||"").replace(/"/g,'""')}"`, r.xp, r.level, r.score, r.kills, r.deaths,
+        r.kd?.toFixed?.(2) ?? r.kd, r.wins, r.losses, (r.winrate*100).toFixed(1)+"%", r.members, r.achCount ?? ""
+      ].join(","));
+      const csv = [head, ...lines].join("\n");
+      downloadBlob(new Blob([csv], {type:"text/csv;charset=utf-8"}), "leaderboard.csv");
+    }
+    function exportJSON(rows){
+      downloadBlob(new Blob([JSON.stringify(rows, null, 2)], {type:"application/json"}), "leaderboard.json");
+    }
+    function downloadBlob(blob, name){
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob); a.download = name; a.click();
+      setTimeout(()=>URL.revokeObjectURL(a.href), 1000);
+    }
+
+    // ================== UTIL: SVG fallback logo ==================
+    function genSVGLogo(text){
+      const svg = `<svg xmlns='http://www.w3.org/2000/svg' width='128' height='128'>
+        <defs>
+          <linearGradient id='g' x1='0' x2='1' y1='0' y2='1'>
+            <stop offset='0%' stop-color='#7c3aed'/>
+            <stop offset='100%' stop-color='#a855f7'/>
+          </linearGradient>
+        </defs>
+        <rect width='100%' height='100%' rx='18' ry='18' fill='url(#g)'/>
+        <text x='50%' y='55%' font-family='sans-serif' font-weight='900' font-size='48' text-anchor='middle' fill='#0b0612'>${String(text).slice(0,3).toUpperCase()}</text>
+      </svg>`;
+      return "data:image/svg+xml;utf8," + encodeURIComponent(svg);
+    }
+
+    // ================== DEMO (fallback if all fails) ==================
+    const DEMO_DATA = [
+      { name:"SCRAP", xp:350645, level:74, members:198, wins:5 },
+      { name:"QUIETLESS", xp:323785, level:72, members:160, wins:1 },
+      { name:"FAMILIES", xp:280385, level:69, members:105, wins:3 },
+      { name:"VAGOS", xp:267930, level:69, members:74 },
+      { name:"Son Of Anarchy", xp:248690, level:67, members:40, wins:1 },
+      { name:"al-tufahi", xp:222855, level:65, members:94, wins:1 },
+      { name:"OLD SCHOOL", xp:178700, level:61, members:35 },
+      { name:"YAKUZA", xp:178035, level:61, members:29 },
+      { name:"Trickster", xp:172430, level:61, members:50 },
+      { name:"26 YARD", xp:159205, level:59, members:19 },
+      { name:"MS13", xp:158900, level:59, members:15, wins:1 },
+      { name:"14 NORTENOS", xp:147495, level:58, members:46 },
+      { name:"Crips", xp:120060, level:54, members:3 },
+      { name:"THE MYERS", xp:114115, level:53 },
+      { name:"Red Reapers", xp:114030, level:53, wins:2, members:53 },
+      { name:"NIGTMAER", xp:106080, level:51 },
+      { name:"ELMundo", xp:104050, level:51, wins:2, members:22 },
+      { name:"187", xp:103805, level:51 },
+      { name:"MUCHADO FAMILY", xp:100000, level:50 },
+      { name:"DARKNESS", xp:96370, level:49, members:66 },
+      { name:"LAST CALL", xp:78120, level:44, members:53 },
+      { name:"White Diamond", xp:0, level:36 }
+    ].map(normalizeGang);
+
+    // ================== INIT ==================
+    (async function init(){
+      bindUI();
+      setEndpoint("—");
+      await updateData(false);
+      scheduleAuto();
+    })();
+  </script>
+
+  <!--
+  ملاحظة CORS (اختياري):
+  إذا المتصفح منع القراءة من gangs.justcarry.dev، أنشئ Cloudflare Worker بسيط (مجاني غالبًا) واستخدم رابطه في CONFIG.CORS_PROXY:
+
+  addEventListener('fetch', e => e.respondWith(handle(e.request)));
+  async function handle(req){
+    const url = new URL(req.url);
+    const target = url.searchParams.get('url');
+    if (!target) return new Response('Missing ?url=', { status: 400 });
+    const resp = await fetch(target, { headers: { 'User-Agent': req.headers.get('User-Agent') || 'Mozilla/5.0' } });
+    const h = new Headers(resp.headers);
+    h.set('Access-Control-Allow-Origin', '*');
+    h.set('Access-Control-Expose-Headers', '*');
+    return new Response(resp.body, { status: resp.status, headers: h });
+  }
+
+  ثم ضع قيمة CONFIG.CORS_PROXY مثل:
+  "https://your-worker.your-domain.workers.dev/?url="
+  أو "https://your-worker.../proxy?url=" أو مع {url}
+  -->
+</body>
+</html>
